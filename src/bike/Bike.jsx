@@ -3,11 +3,10 @@ import { forwardRef, useImperativeHandle, useRef } from "react";
 import {
     RigidBody,
     CuboidCollider,
-    CylinderCollider,
     useRevoluteJoint,
     interactionGroups,
 } from "@react-three/rapier";
-
+import { createBalanceState } from "../vehicles/balance/riderBalance";
 import BikeFrame from "./BikeFrame";
 import VehicleWheel from "../vehicles/VehicleWheel";
 import BikeRider from "./BikeRider";
@@ -19,7 +18,7 @@ import {
     PLANAR_TRANSLATIONS,
     PLANAR_ROTATIONS,
     COLLISION_GROUP,
-} from "../config/physics";
+} from "../vehicles/configs/physics";
 
 const CHASSIS_GROUPS = interactionGroups(
     COLLISION_GROUP.CHASSIS,
@@ -31,7 +30,6 @@ const WHEEL_GROUPS = interactionGroups(
     [COLLISION_GROUP.WORLD]
 );
 
-const WHEEL_ROTATION = [Math.PI / 2, 0, 0];
 const JOINT_AXIS = [0, 0, 1];
 const ZERO_ANCHOR = [0, 0, 0];
 
@@ -44,19 +42,25 @@ const Bike = forwardRef(function Bike({
     const chassisRef = useRef(null);
     const frontWheelRef = useRef(null);
     const rearWheelRef = useRef(null);
+    const drivetrainRef = useRef(null);
+    const riderColliderRef = useRef(null);
+    const balanceRef = useRef(null);
 
+    if (!balanceRef.current) {
+        balanceRef.current = createBalanceState(config);
+    }
     const halfWheelbase = config.wheelbase / 2;
 
     const rearAnchor = [-halfWheelbase, config.axleY, 0];
     const frontAnchor = [halfWheelbase, config.axleY, 0];
 
-    useRevoluteJoint(chassisRef, rearWheelRef, [
+    const rearJointRef = useRevoluteJoint(chassisRef, rearWheelRef, [
         rearAnchor,
         ZERO_ANCHOR,
         JOINT_AXIS,
     ]);
 
-    useRevoluteJoint(chassisRef, frontWheelRef, [
+    const frontJointRef = useRevoluteJoint(chassisRef, frontWheelRef, [
         frontAnchor,
         ZERO_ANCHOR,
         JOINT_AXIS,
@@ -72,18 +76,26 @@ const Bike = forwardRef(function Bike({
         rotation: () => chassisRef.current?.rotation(),
         linvel: () => chassisRef.current?.linvel(),
         angvel: () => chassisRef.current?.angvel(),
-
+        getBalance: () => balanceRef.current,
         getBodies: () => ({
             chassis: chassisRef.current,
             frontWheel: frontWheelRef.current,
             rearWheel: rearWheelRef.current,
         }),
+
+        getDrivetrain: () => drivetrainRef.current,
     }), [position]);
 
     useBikePhysics({
         chassisRef,
         frontWheelRef,
         rearWheelRef,
+        drivetrainRef,
+        rearJointRef,
+        frontJointRef,
+        position,
+        riderColliderRef,
+        balanceRef,
         config,
         isLab,
     });
@@ -93,13 +105,11 @@ const Bike = forwardRef(function Bike({
 
     const commonProps = {
         colliders: false,
-        enabledTranslations: PLANAR_TRANSLATIONS,
-        enabledRotations: PLANAR_ROTATIONS,
         restitution: 0,
         linearDamping: config.linearDamping,
         ccd: true,
         canSleep: false,
-        additionalSolverIterations: 4,
+        additionalSolverIterations: 8,
     };
 
     return (
@@ -109,6 +119,8 @@ const Bike = forwardRef(function Bike({
             <RigidBody
                 {...commonProps}
                 ref={chassisRef}
+                enabledTranslations={PLANAR_TRANSLATIONS}
+                enabledRotations={PLANAR_ROTATIONS}
                 position={position}
                 angularDamping={config.chassisAngularDamping}
             >
@@ -123,6 +135,7 @@ const Bike = forwardRef(function Bike({
 
                 {/* Fixed rider mass above the frame */}
                 <CuboidCollider
+                    ref={riderColliderRef}
                     args={[0.16, 0.34, 0.16]}
                     position={config.riderMassPosition}
                     mass={config.riderMass}
@@ -139,8 +152,12 @@ const Bike = forwardRef(function Bike({
                     collisionGroups={CHASSIS_GROUPS}
                 />
 
-                <BikeFrame config={config} />
-                <BikeRider config={config} />
+                <BikeFrame config={config} drivetrainRef={drivetrainRef} />
+                <BikeRider
+                    config={config}
+                    balanceRef={balanceRef}
+                    drivetrainRef={drivetrainRef}
+                />
             </RigidBody>
 
             {/* -------------------- REAR WHEEL -------------------- */}

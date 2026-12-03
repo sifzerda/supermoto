@@ -6,7 +6,6 @@ import useLabStore from "../store/useLabStore";
 
 const RAD_TO_DEG = 180 / Math.PI;
 const RAD_TO_RPM = 60 / (Math.PI * 2);
-
 const UPDATE_INTERVAL = 0.1;
 
 export default function LabDiagnostics({ bikeRef }) {
@@ -24,6 +23,8 @@ export default function LabDiagnostics({ bikeRef }) {
     accumulator.current %= UPDATE_INTERVAL;
 
     const bodies = bikeRef.current?.getBodies();
+    const drivetrain = bikeRef.current?.getDrivetrain();
+    const balance = bikeRef.current?.getBalance();
 
     if (!bodies) return;
 
@@ -59,6 +60,20 @@ export default function LabDiagnostics({ bikeRef }) {
       frontWheelMass,
       rearWheelMass,
       totalMass: chassisMass + frontWheelMass + rearWheelMass,
+
+      engineRPM: drivetrain?.rpm ?? 0,
+      throttle: drivetrain?.throttle ?? 0,
+      clutch: drivetrain?.clutch ?? 0,
+      gear: (drivetrain?.gear ?? 0) + 1,
+      driveTorque: drivetrain?.torque ?? 0,
+      cadence: drivetrain?.cadence ?? 0,
+      freewheeling: drivetrain?.freewheeling ?? false,
+
+      riderLean: balance?.lean ?? 0,
+      riderOffsetX: balance?.offsetX ?? 0,
+      riderOffsetY: balance?.offsetY ?? 0,
+      centreOfMassX: balance?.centreOfMassX ?? 0,
+      centreOfMassY: balance?.centreOfMassY ?? 0,
 
       x: position.x,
       y: position.y,

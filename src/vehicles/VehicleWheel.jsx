@@ -13,16 +13,19 @@ function VehicleWheel({ radius, width, mass, axleWidth = 0, friction, collisionG
   return (
     <>
       {offsets.map((z) => (
-        <group key={z} position={[0, 0, z]}>
+        <group key={z}>
           <CylinderCollider
             args={[width / 2, radius]}
+            position={[0, 0, z]}
             rotation={WHEEL_ROTATION}
             mass={wheelMass}
             friction={friction}
             collisionGroups={collisionGroups}
           />
 
-          <BikeWheel radius={radius} width={width} />
+          <group position={[0, 0, z]}>
+            <BikeWheel radius={radius} width={width} />
+          </group>
         </group>
       ))}
 

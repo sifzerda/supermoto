@@ -1,19 +1,13 @@
-// src/vehicles/parts/FrameBeam.jsx
-import { memo } from "react";
-
-function FrameBeam({ start, end, thickness = 0.035, color = "#969ca3", z = 0 }) {
-  const dx = end[0] - start[0];
-  const dy = end[1] - start[1];
-
-  const length = Math.hypot(dx, dy);
-  const angle = Math.atan2(dy, dx) - Math.PI / 2;
-
-  return (
-    <mesh position={[(start[0] + end[0]) / 2, (start[1] + end[1]) / 2, z]} rotation={[0, 0, angle]} castShadow>
-      <cylinderGeometry args={[thickness, thickness, length, 8]} />
-      <meshStandardMaterial color={color} metalness={0.45} roughness={0.55} />
-    </mesh>
-  );
-}
-
-export default memo(FrameBeam);
+import { memo, useMemo } from "react";
+import { Vector3, Quaternion } from "three";
+import { MATERIALS, getPaintMaterial } from "./materials";
+const UP = new Vector3(0, 1, 0);
+export default memo(function FrameBeam({ start, end, thickness = 0.035, material = MATERIALS.steel, color, segments = 8, z = 0 }) {
+  const { position, quaternion, length } = useMemo(() => {
+    const a = new Vector3(start[0], start[1], start[2] ?? z), b = new Vector3(end[0], end[1], end[2] ?? z);
+    const direction = b.clone().sub(a), length = direction.length();
+    return { position: a.clone().add(b).multiplyScalar(0.5), quaternion: length ? new Quaternion().setFromUnitVectors(UP, direction.normalize()) : new Quaternion(), length };
+  }, [start, end, z]);
+  if (!length) return null;
+  return <mesh position={position} quaternion={quaternion} material={color ? getPaintMaterial(color) : material} castShadow><cylinderGeometry args={[thickness, thickness, length, segments]} /></mesh>;
+});

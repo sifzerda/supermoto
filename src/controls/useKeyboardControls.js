@@ -4,7 +4,7 @@ import { controls, KEY_MAP, resetControls } from "./controls";
 import useGameStore, { GAME_STATUS, GAME_MODE } from "../store/useGameStore";
 
 function isInteractiveTarget(target) {
-  return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, button, [contenteditable=true]"));
+  return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, [contenteditable=true]"));
 }
 
 export default function useKeyboardControls() {
@@ -85,9 +85,11 @@ export default function useKeyboardControls() {
 
     const unsubscribe = useGameStore.subscribe((state, previous) => {
       if (
+        state.mode !== previous.mode ||
         state.restartId !== previous.restartId ||
         state.status === GAME_STATUS.PAUSED ||
-        state.status === GAME_STATUS.CRASHED
+        state.status === GAME_STATUS.CRASHED ||
+        state.status === GAME_STATUS.COMPLETED
       ) {
         clearInput();
       }

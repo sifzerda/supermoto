@@ -3,11 +3,10 @@ import { create } from "zustand";
 
 const DEFAULT_SETTINGS = {
   torqueMultiplier: 1,
-  frictionMultiplier: 1,
-  leanMultiplier: 1,
+  frictionMultiplier: 0.30,
+  leanMultiplier: 1.30,
   brakeMultiplier: 1,
 };
-
 const DEFAULT_DIAGNOSTICS = {
   speed: 0,
   verticalSpeed: 0,
@@ -21,10 +20,23 @@ const DEFAULT_DIAGNOSTICS = {
   frontWheelMass: 0,
   rearWheelMass: 0,
   totalMass: 0,
+  riderLean: 0,
+  riderOffsetX: 0,
+  riderOffsetY: 0,
+  centreOfMassX: 0,
+  centreOfMassY: 0,
 
   x: 0,
   y: 0,
   z: 0,
+
+  engineRPM: 0,
+  throttle: 0,
+  clutch: 0,
+  gear: 1,
+  driveTorque: 0,
+  cadence: 0,
+  freewheeling: false,
 };
 
 const useLabStore = create((set) => ({

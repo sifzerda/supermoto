@@ -1,16 +1,16 @@
 // src/environment/Arena.jsx
-import { RigidBody } from "@react-three/rapier";
-import { RigidBody, interactionGroups } from "@react-three/rapier";
-import { COLLISION_GROUP } from "../config/physics";
+import { RigidBody, CuboidCollider, interactionGroups } from "@react-three/rapier";
+import { COLLISION_GROUP } from "../vehicles/configs/physics";
 
 function Ground() {
   return (
     <RigidBody
       type="fixed"
-      colliders="cuboid"
+      colliders={false}
       friction={1.2}
       collisionGroups={interactionGroups(COLLISION_GROUP.WORLD)}
     >
+      <CuboidCollider args={[50, 0.25, 9]} position={[0, -0.25, 0]} friction={1.2} restitution={0} collisionGroups={interactionGroups(COLLISION_GROUP.WORLD)} />
       <mesh position={[0, -0.25, 0]} receiveShadow>
         <boxGeometry args={[100, 0.5, 18]} />
         <meshStandardMaterial color="#777b80" roughness={0.85} />

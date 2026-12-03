@@ -1,9 +1,6 @@
-// src/camera/SideCamera.jsx
+import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Vector3, MathUtils } from "three";
-
-const targetPosition = new Vector3();
-const lookPosition = new Vector3();
+import { Vector3 } from "three";
 
 const CAMERA_DISTANCE = 13;
 const CAMERA_HEIGHT = 3.8;
@@ -12,33 +9,25 @@ const FOLLOW_SPEED = 4;
 
 export default function SideCamera({ bikeRef }) {
   const camera = useThree((state) => state.camera);
+  const target = useRef(new Vector3());
+  const initialized = useRef(false);
 
   useFrame((_, delta) => {
-    const bike = bikeRef.current;
+    const position = bikeRef.current?.translation();
+    if (!position || ![position.x, position.y, position.z].every(Number.isFinite)) return;
 
-    if (!bike) return;
-
-    const { x, y } = bike.translation();
-
+    const { x, y } = position;
     const targetY = Math.max(1.8, y);
+    target.current.set(x + LOOK_AHEAD, targetY + CAMERA_HEIGHT, CAMERA_DISTANCE);
 
-    targetPosition.set(
-      x + LOOK_AHEAD,
-      targetY + CAMERA_HEIGHT,
-      CAMERA_DISTANCE
-    );
+    if (!initialized.current) {
+      camera.position.copy(target.current);
+      initialized.current = true;
+    } else {
+      camera.position.lerp(target.current, 1 - Math.exp(-FOLLOW_SPEED * delta));
+    }
 
-    const smoothing = 1 - Math.exp(-FOLLOW_SPEED * delta);
-
-    camera.position.lerp(targetPosition, smoothing);
-
-    lookPosition.set(
-      camera.position.x,
-      MathUtils.clamp(camera.position.y - CAMERA_HEIGHT, 1.8, 20),
-      0
-    );
-
-    camera.lookAt(lookPosition);
+    camera.lookAt(camera.position.x, camera.position.y - CAMERA_HEIGHT, 0);
   });
 
   return null;

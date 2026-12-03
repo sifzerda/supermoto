@@ -1,13 +1,16 @@
 // src/obstacles/Obstacle.jsx
-import { RigidBody, CuboidCollider, CylinderCollider } from "@react-three/rapier";
+import { RigidBody, CuboidCollider, CylinderCollider, interactionGroups } from "@react-three/rapier";
 
+import { COLLISION_GROUP } from "../vehicles/configs/physics";
+
+const WORLD_GROUPS = interactionGroups(COLLISION_GROUP.WORLD);
 const DEFAULT_POSITION = [0, 0, 0];
 const DEFAULT_ROTATION = [0, 0, 0];
 
 function BoxObstacle({ size = [1, 1, 1], color = "#777777" }) {
   return (
     <>
-      <CuboidCollider args={size.map((value) => value / 2)} />
+      <CuboidCollider args={size.map((value) => value / 2)} collisionGroups={WORLD_GROUPS} friction={1.1} restitution={0} />
 
       <mesh castShadow receiveShadow>
         <boxGeometry args={size} />
@@ -20,7 +23,7 @@ function BoxObstacle({ size = [1, 1, 1], color = "#777777" }) {
 function CylinderObstacle({ radius = 0.5, height = 1, color = "#777777" }) {
   return (
     <>
-      <CylinderCollider args={[height / 2, radius]} />
+      <CylinderCollider args={[height / 2, radius]} collisionGroups={WORLD_GROUPS} friction={1.1} restitution={0} />
 
       <mesh castShadow receiveShadow>
         <cylinderGeometry args={[radius, radius, height, 16]} />
@@ -43,6 +46,9 @@ function TyreObstacle({ radius = 1, width = 1 }) {
       <CylinderCollider
         args={[width / 2, radius]}
         rotation={[Math.PI / 2, 0, 0]}
+        collisionGroups={WORLD_GROUPS}
+        friction={1.1}
+        restitution={0}
       />
 
       <mesh castShadow receiveShadow>

@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import GameScene from "./GameScene";
 import { getCourse } from "../courses";
-import { PHYSICS_STEP, GRAVITY } from "../config/physics";
+import { PHYSICS_STEP, GRAVITY } from "../vehicles/configs/physics.js";
 import useGameStore, { GAME_STATUS, GAME_MODE } from "../store/useGameStore";
 
 export default function GameCanvas() {
@@ -21,6 +21,7 @@ export default function GameCanvas() {
       shadows
       dpr={[1, 1.5]}
       camera={{ position: [startX + 2.5, 5.6, 13], fov: 42, near: 0.1, far: 150 }}
+      onCreated={({ camera }) => camera.lookAt(startX + 2.5, 1.8, 0)}
       gl={{ antialias: true, powerPreference: "high-performance" }}
     >
       <Suspense fallback={null}>
