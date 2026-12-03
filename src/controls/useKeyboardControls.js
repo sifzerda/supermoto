@@ -1,13 +1,10 @@
 // src/controls/useKeyboardControls.js
 import { useEffect } from "react";
-
 import { controls, KEY_MAP, resetControls } from "./controls";
 import useGameStore, { GAME_STATUS, GAME_MODE } from "../store/useGameStore";
 
 function isInteractiveTarget(target) {
-  return target instanceof HTMLElement && Boolean(
-    target.closest("input, textarea, select, button, [contenteditable=true]")
-  );
+  return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, button, [contenteditable=true]"));
 }
 
 export default function useKeyboardControls() {
