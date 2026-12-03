@@ -1,83 +1,24 @@
 // src/components/GameScene.jsx
-import { useRef } from "react";
+import { useMemo, useRef, lazy, Suspense } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useBeforePhysicsStep } from "@react-three/rapier";
 
 import Bike from "../bike/Bike";
 import Arena from "../environment/Arena";
 import Course from "../courses/Course";
 import SideCamera from "../camera/SideCamera";
-import course01 from "../courses/course01";
 
-import { controls } from "../controls/controls";
-import useGameStore, { GAME_STATUS } from "../store/useGameStore";
+import { getCourse } from "../courses";
+import { getVehicleConfig } from "../vehicles/configs";
+import { getVehicleSpawnPosition } from "../vehicles/configs/vehicleGeometry";
 
-const PHYSICS_STEP = 1 / 60;
+import useGameStore, { GAME_STATUS, GAME_MODE } from "../store/useGameStore";
+import useLabStore from "../store/useLabStore";
 
-const TEMP_MOVEMENT = {
-  acceleration: 8,
-  braking: 10,
-  leanStrength: 5,
-  maxSpeed: 7,
-};
+import LabCourse from "../lab/LabCourse";
 
-function TemporaryBikeController({ bikeRef }) {
-  useBeforePhysicsStep(() => {
-    const bike = bikeRef.current;
-    const { status } = useGameStore.getState();
-
-    if (!bike || status !== GAME_STATUS.PLAYING) return;
-
-    const velocity = bike.linvel();
-    const mass = bike.mass();
-
-    const acceleration = TEMP_MOVEMENT.acceleration;
-    const braking = TEMP_MOVEMENT.braking;
-    const leanStrength = TEMP_MOVEMENT.leanStrength;
-
-    if (controls.accelerate && velocity.x < TEMP_MOVEMENT.maxSpeed) {
-      bike.applyImpulse({
-        x: acceleration * mass * PHYSICS_STEP,
-        y: 0,
-        z: 0,
-      }, true);
-    }
-
-    if (controls.brake && velocity.x > -2) {
-      bike.applyImpulse({
-        x: -braking * mass * PHYSICS_STEP,
-        y: 0,
-        z: 0,
-      }, true);
-    }
-
-    if (controls.leanBack) {
-      bike.applyTorqueImpulse({
-        x: 0,
-        y: 0,
-        z: leanStrength * PHYSICS_STEP,
-      }, true);
-    }
-
-    if (controls.leanForward) {
-      bike.applyTorqueImpulse({
-        x: 0,
-        y: 0,
-        z: -leanStrength * PHYSICS_STEP,
-      }, true);
-    }
-
-    if (controls.rearBrake) {
-      bike.setLinvel({
-        x: velocity.x * 0.85,
-        y: velocity.y,
-        z: 0,
-      }, true);
-    }
-  });
-
-  return null;
-}
+const LabDiagnostics = import.meta.env.DEV
+  ? lazy(() => import("../lab/LabDiagnostics"))
+  : null;
 
 function GameTimer() {
   const elapsed = useRef(0);
@@ -99,23 +40,61 @@ function GameTimer() {
   return null;
 }
 
+function PlayerBike({ bikeRef, position, config, isLab }) {
+  const frictionMultiplier = useLabStore((s) => isLab ? s.frictionMultiplier : 1);
+
+  return (
+    <Bike
+      ref={bikeRef}
+      position={position}
+      config={config}
+      isLab={isLab}
+      frictionMultiplier={frictionMultiplier}
+    />
+  );
+}
+
 export default function GameScene() {
   const bikeRef = useRef(null);
+
+  const mode = useGameStore((s) => s.mode);
+  const selectedBikeId = useGameStore((s) => s.selectedBikeId);
+  const currentCourse = useGameStore((s) => s.currentCourse);
+
+  const isLab = import.meta.env.DEV && mode === GAME_MODE.LAB;
+  const course = isLab ? LabCourse : getCourse(currentCourse);
+
+  const config = getVehicleConfig(selectedBikeId);
+
+  const spawnPosition = useMemo(() => getVehicleSpawnPosition(course.start, config, course.startGroundY ?? 0), [course, config]);
 
   return (
     <>
       <color attach="background" args={["#10131d"]} />
-
       <fog attach="fog" args={["#10131d", 28, 65]} />
 
       <Arena />
-      <Course course={course01} />
 
-      <Bike ref={bikeRef} position={course01.start} />
+      <Course course={course} />
 
-      <TemporaryBikeController bikeRef={bikeRef} />
+      <PlayerBike
+        bikeRef={bikeRef}
+        position={spawnPosition}
+        config={config}
+        isLab={isLab}
+      />
+
       <SideCamera bikeRef={bikeRef} />
-      <GameTimer />
+
+      {isLab ? (
+        LabDiagnostics && (
+          <Suspense fallback={null}>
+            <LabDiagnostics bikeRef={bikeRef} />
+          </Suspense>
+        )
+      ) : (
+        <GameTimer />
+      )}
     </>
   );
 }
