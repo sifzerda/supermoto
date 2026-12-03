@@ -10,10 +10,10 @@ import { createBalanceState } from "../vehicles/balance/riderBalance";
 import BikeFrame from "./BikeFrame";
 import VehicleWheel from "../vehicles/VehicleWheel";
 import BikeRider from "./BikeRider";
-
+import useWheelTraction from "../vehicles/traction/useWheelTraction";
 import useBikePhysics from "./useBikePhysics";
 import { getChassisMass } from "./bikeConfigs";
-
+import useBikeJump from "../vehicles/jump/useBikeJump";
 import {
     PLANAR_TRANSLATIONS,
     PLANAR_ROTATIONS,
@@ -96,6 +96,21 @@ const Bike = forwardRef(function Bike({
         position,
         riderColliderRef,
         balanceRef,
+        config,
+        isLab,
+    });
+
+    useWheelTraction({
+        frontWheelRef,
+        rearWheelRef,
+        config,
+        isLab,
+    });
+
+    useBikeJump({
+        chassisRef,
+        frontWheelRef,
+        rearWheelRef,
         config,
         isLab,
     });

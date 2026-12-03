@@ -1,10 +1,12 @@
-// Controls state and key mapping for the game
+// src/controls/controls.js
+
 export const controls = {
   accelerate: false,
   brake: false,
   leanBack: false,
   leanForward: false,
   rearBrake: false,
+  jump: false,
 };
 
 export const KEY_MAP = {
@@ -21,6 +23,7 @@ export const KEY_MAP = {
   ArrowRight: "leanForward",
 
   Space: "rearBrake",
+  KeyJ: "jump",
 };
 
 export function resetControls() {

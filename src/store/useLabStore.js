@@ -2,11 +2,16 @@
 import { create } from "zustand";
 
 const DEFAULT_SETTINGS = {
-  torqueMultiplier: 1,
+  torqueMultiplier: 1.40,
+  reactionTorqueMultiplier: 0.60,
   frictionMultiplier: 0.30,
+  climbingFrictionMultiplier: 0.90,
   leanMultiplier: 1.30,
   brakeMultiplier: 1,
+  jumpMultiplier: 1,
+  adaptiveTraction: true,
 };
+
 const DEFAULT_DIAGNOSTICS = {
   speed: 0,
   verticalSpeed: 0,
@@ -20,6 +25,7 @@ const DEFAULT_DIAGNOSTICS = {
   frontWheelMass: 0,
   rearWheelMass: 0,
   totalMass: 0,
+
   riderLean: 0,
   riderOffsetX: 0,
   riderOffsetY: 0,
@@ -39,23 +45,39 @@ const DEFAULT_DIAGNOSTICS = {
   freewheeling: false,
 };
 
+const PARAMETER_LIMITS = {
+  torqueMultiplier: [0.25, 2],
+  reactionTorqueMultiplier: [0, 1],
+  frictionMultiplier: [0.05, 2],
+  climbingFrictionMultiplier: [0.25, 2],
+  leanMultiplier: [0, 2],
+  brakeMultiplier: [0.25, 2],
+  jumpMultiplier: [0, 3],
+};
+
 const useLabStore = create((set) => ({
   ...DEFAULT_SETTINGS,
 
-  diagnostics: DEFAULT_DIAGNOSTICS,
+  diagnostics: { ...DEFAULT_DIAGNOSTICS },
+
+  setAdaptiveTraction: (enabled) => set({
+    adaptiveTraction: Boolean(enabled),
+  }),
 
   setParameter: (name, value) => {
-    if (!Object.hasOwn(DEFAULT_SETTINGS, name) || !Number.isFinite(value)) return;
+    if (!Object.hasOwn(PARAMETER_LIMITS, name) || !Number.isFinite(value)) return;
+
+    const [min, max] = PARAMETER_LIMITS[name];
 
     set({
-      [name]: Math.max(name === "leanMultiplier" ? 0 : 0.25, Math.min(value, 2)),
+      [name]: Math.max(min, Math.min(value, max)),
     });
   },
 
   setDiagnostics: (diagnostics) => set({ diagnostics }),
 
   resetDiagnostics: () => set({
-    diagnostics: DEFAULT_DIAGNOSTICS,
+    diagnostics: { ...DEFAULT_DIAGNOSTICS },
   }),
 
   resetSettings: () => set({

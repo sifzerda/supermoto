@@ -28,13 +28,14 @@ import {
   brakeWheel,
 } from "../vehicles/drivetrain/drivetrainUtils";
 
-function applyDriveTorque(chassis, frontWheel, rearWheel, torque, frontBias, dt) {
+function applyDriveTorque(chassis, front, rear, torque, frontBias, dt, reactionMultiplier = 1) {
   const frontTorque = torque * frontBias;
   const rearTorque = torque * (1 - frontBias);
 
-  applyTorque(frontWheel, -frontTorque, dt);
-  applyTorque(rearWheel, -rearTorque, dt);
-  applyTorque(chassis, torque, dt);
+  applyTorque(front, -frontTorque, dt);
+  applyTorque(rear, -rearTorque, dt);
+
+  applyTorque(chassis, torque * reactionMultiplier, dt);
 }
 
 export default function useBikePhysics({
@@ -106,7 +107,7 @@ export default function useBikePhysics({
     const torqueMultiplier = isLab ? lab.torqueMultiplier : 1;
     const leanMultiplier = isLab ? lab.leanMultiplier : 1;
     const brakeMultiplier = isLab ? lab.brakeMultiplier : 1;
-
+    const reactionMultiplier = isLab ? useLabStore.getState().reactionTorqueMultiplier : 1;
     const velocity = chassis.linvel();
     const angularVelocity = chassis.angvel();
 
@@ -161,7 +162,8 @@ export default function useBikePhysics({
         rearWheel,
         torque,
         frontBias,
-        dt
+        dt,
+        reactionMultiplier
       );
     }
 
